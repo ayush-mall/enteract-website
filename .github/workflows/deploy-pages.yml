@@ -41,7 +41,7 @@ jobs:
         working-directory: frontend
         env:
           NEXT_PUBLIC_BASE_PATH: /enteract-website
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_API_URL: https://enteract-website.onrender.com
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
