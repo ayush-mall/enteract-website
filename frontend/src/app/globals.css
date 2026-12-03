@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  --charcoal: #171719;
+  --burgundy: #72252b;
+  --ivory: #f1e7d8;
+  --gold: #c59a60;
+  --muted: #a7a09a;
+}
+
+@theme inline {
+  --color-charcoal: var(--charcoal);
+  --color-burgundy: var(--burgundy);
+  --color-ivory: var(--ivory);
+  --color-gold: var(--gold);
+  --color-muted: var(--muted);
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-gallery-serif: var(--font-cormorant), Georgia, serif;
+  --font-gallery-script: var(--font-great-vibes), cursive;
+  --font-gallery-plaque: var(--font-cinzel), Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--charcoal);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* 100% opaque theatre velvet curtain panels & cylindrical pleats */
+.curtain-panel-opaque {
+  background-color: #160306;
+  will-change: transform;
+}
+
+.curtain-pleat-fold {
+  background-color: #3e060c;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.55) 0%,
+      rgba(0, 0, 0, 0.08) 28%,
+      rgba(255, 210, 175, 0.06) 52%,
+      rgba(0, 0, 0, 0.55) 100%
+    ),
+    linear-gradient(
+      90deg,
+      #140204 0%,
+      #4b0910 22%,
+      #8b1924 44%,
+      #a8232f 52%,
+      #7c141e 66%,
+      #34050a 88%,
+      #120204 100%
+    );
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+}
+
+.curtain-valance-opaque {
+  background-color: #250408;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      #160205 0px,
+      #590b13 24px,
+      #8e1a24 46px,
+      #520911 68px,
+      #160205 92px
+    );
+  border-bottom: 3px solid #c59a60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
