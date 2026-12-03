@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { WorldPhase } from "@/components/HallOfFame3DWorld";
 import {
   fetchPublicHallOfFame,
+  getPublicAssetPath,
   type HallOfFameEntry,
 } from "@/lib/api";
 
@@ -34,7 +35,7 @@ function getImageSource(imageUrl: string): string {
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     return `${apiBase}${imageUrl}`;
   }
-  return imageUrl;
+  return imageUrl.startsWith("/") ? getPublicAssetPath(imageUrl) : imageUrl;
 }
 
 export default function HallOfFamePage() {

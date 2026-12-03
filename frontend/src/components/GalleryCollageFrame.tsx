@@ -3,7 +3,11 @@
 import Image from "next/image";
 import { useEffect } from "react";
 import { FloralCornerSpray } from "@/components/GalleryFloralArt";
-import type { GalleryCollageLayout, GalleryFrameStyle } from "@/lib/api";
+import {
+  getPublicAssetPath,
+  type GalleryCollageLayout,
+  type GalleryFrameStyle,
+} from "@/lib/api";
 
 export interface GalleryFrameMeta {
   id: GalleryFrameStyle;
@@ -137,8 +141,9 @@ export interface RenderableGalleryItem {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export function resolveGalleryImageUrl(rawUrl: string): string {
-  if (!rawUrl) return "/images/stage-curtain-hero.jpg";
+  if (!rawUrl) return getPublicAssetPath("/images/stage-curtain-hero.jpg");
   if (rawUrl.startsWith("/uploads/")) return `${API_BASE}${rawUrl}`;
+  if (rawUrl.startsWith("/")) return getPublicAssetPath(rawUrl);
   return rawUrl;
 }
 

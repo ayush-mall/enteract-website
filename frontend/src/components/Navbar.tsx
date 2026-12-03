@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
+import { getPublicAssetPath } from "@/lib/api";
 
 const navItems = [
   { label: "Home", href: "/home" },
@@ -39,7 +40,7 @@ export default function Navbar() {
         {/* Brand Emblem */}
         <Link href="/home" className="group relative z-10 flex items-center gap-3">
           <Image
-            src="/images/enteract-logo.png"
+            src={getPublicAssetPath("/images/enteract-logo.png")}
             alt="ENTERACT logo"
             width={96}
             height={78}

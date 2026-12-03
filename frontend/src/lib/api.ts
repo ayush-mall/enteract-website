@@ -1,6 +1,11 @@
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+export function getPublicAssetPath(path: string): string {
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+  return `${basePath}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 export interface Member {
   id: string;
   name: string;

@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei";
 import * as THREE from "three";
-import type { HallOfFameEntry } from "@/lib/api";
+import {
+  getPublicAssetPath,
+  type HallOfFameEntry,
+} from "@/lib/api";
 
 export type WorldPhase = "gate" | "opening" | "room";
 
@@ -30,7 +33,9 @@ function resolveTextureUrl(imageUrl: string): string {
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
   const resolved = imageUrl.startsWith("/uploads/")
     ? `${apiBase}${imageUrl}`
-    : imageUrl;
+    : imageUrl.startsWith("/")
+      ? getPublicAssetPath(imageUrl)
+      : imageUrl;
   if (resolved.startsWith("http://") || resolved.startsWith("https://")) {
     const sep = resolved.includes("?") ? "&" : "?";
     return `${resolved}${sep}cors=1`;

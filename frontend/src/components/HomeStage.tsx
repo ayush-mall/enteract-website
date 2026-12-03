@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion } from "motion/react";
 import CurtainEntrance from "./CurtainEntrance";
+import { getPublicAssetPath } from "@/lib/api";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -253,7 +254,7 @@ export default function HomeStage() {
           className="pointer-events-none absolute inset-0 scale-105"
         >
           <Image
-            src="/images/hall-stage-background.jpg"
+            src={getPublicAssetPath("/images/hall-stage-background.jpg")}
             alt="ENTERACT Theatre Stage Curtains and Spotlight"
             fill
             priority
@@ -368,7 +369,9 @@ export default function HomeStage() {
               <div className="relative overflow-hidden rounded-2xl border border-[#72252B]/25 bg-[#171719] p-3 shadow-2xl">
                 <div className="relative aspect-[16/10] overflow-hidden rounded-xl">
                   <Image
-                    src="/images/enteract-stage-performance.jpeg"
+                    src={getPublicAssetPath(
+                      "/images/enteract-stage-performance.jpeg"
+                    )}
                     alt="ENTERACT street theatre performance on campus"
                     fill
                     sizes="(max-width: 1024px) 100vw, 40vw"
