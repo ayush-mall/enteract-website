@@ -40,7 +40,7 @@ def admin_login(
         value=token,
         httponly=True,
         secure=is_https,
-        samesite="lax",
+        samesite="none" if is_https else "lax",
         max_age=settings.jwt_expire_minutes * 60,
         path="/",
     )
