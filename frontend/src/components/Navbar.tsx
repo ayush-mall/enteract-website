@@ -58,7 +58,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-4 min-[900px]:gap-6 md:flex">
           {navItems.map((item) => {
             const isActive =
               item.href === "/home"

@@ -78,9 +78,9 @@ export default function HomeStage() {
   const rootRef = useRef<HTMLDivElement>(null);
   const heroBgRef = useRef<HTMLDivElement>(null);
   const heroTextRef = useRef<HTMLDivElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
 
   const [playTrigger, setPlayTrigger] = useState(0);
-  const [spotlight, setSpotlight] = useState({ x: 50, y: 42 });
   const [homeData, setHomeData] = useState<HomeApiData>(DEFAULT_HOME_DATA);
 
   const apiBase =
@@ -187,10 +187,14 @@ export default function HomeStage() {
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const isFinePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: fine)").matches;
+
     if (prefersReducedMotion) return;
 
     const ctx = gsap.context(() => {
-      if (heroBgRef.current) {
+      if (heroBgRef.current && isFinePointer) {
         gsap.to(heroBgRef.current, {
           yPercent: 14,
           scale: 1.07,
@@ -204,33 +208,42 @@ export default function HomeStage() {
         });
       }
 
-      gsap.utils.toArray<HTMLElement>(".scroll-reveal").forEach((el) => {
-        gsap.fromTo(
-          el,
-          { opacity: 0, y: 40 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.85,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: el,
-              start: "top 82%",
-              once: true,
-            },
-          }
-        );
-      });
+      if (isFinePointer) {
+        gsap.utils.toArray<HTMLElement>(".scroll-reveal").forEach((el) => {
+          gsap.fromTo(
+            el,
+            { opacity: 0, y: 40 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.75,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: el,
+                start: "top 84%",
+                once: true,
+              },
+            }
+          );
+        });
+      }
     }, rootRef);
 
     return () => ctx.revert();
   }, []);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (!spotlightRef.current) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia("(pointer: fine)").matches
+    ) {
+      return;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
-    setSpotlight({ x, y });
+    spotlightRef.current.style.background = `radial-gradient(520px circle at ${x}% ${y}%, rgba(197, 154, 96, 0.22), rgba(114, 37, 43, 0.08) 42%, transparent 72%)`;
   };
 
   return (
@@ -278,10 +291,12 @@ export default function HomeStage() {
         />
 
         <div
+          ref={spotlightRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          className="pointer-events-none absolute inset-0"
           style={{
-            background: `radial-gradient(520px circle at ${spotlight.x}% ${spotlight.y}%, rgba(197, 154, 96, 0.22), rgba(114, 37, 43, 0.08) 42%, transparent 72%)`,
+            background:
+              "radial-gradient(520px circle at 50% 42%, rgba(197, 154, 96, 0.22), rgba(114, 37, 43, 0.08) 42%, transparent 72%)",
           }}
         />
 
@@ -344,8 +359,8 @@ export default function HomeStage() {
         className="relative bg-[#F1E7D8] py-24 text-[#171719]"
       >
         <div className="mx-auto max-w-6xl px-6 sm:px-8">
-          <div className="scroll-reveal grid gap-12 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
+          <div className="scroll-reveal grid gap-10 md:grid-cols-12 md:items-center">
+            <div className="md:col-span-7">
               <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[#72252B]">
                 Act II · Every Face Has A Story
               </p>
@@ -365,7 +380,7 @@ export default function HomeStage() {
               </p>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="md:col-span-5">
               <div className="relative overflow-hidden rounded-2xl border border-[#72252B]/25 bg-[#171719] p-3 shadow-2xl">
                 <div className="relative aspect-[16/10] overflow-hidden rounded-xl">
                   <Image
@@ -394,13 +409,13 @@ export default function HomeStage() {
               </div>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-6 sm:grid-cols-2 min-[900px]:grid-cols-4">
               {homeData.activities.map((activity, idx) => (
                 <motion.article
                   key={activity.title}
                   whileHover={{ y: -8, scale: 1.01 }}
                   transition={{ type: "spring", stiffness: 260, damping: 20 }}
-                  className="scroll-reveal group flex flex-col justify-between rounded-2xl border border-[#72252B]/20 bg-white/75 p-6 shadow-sm backdrop-blur-sm transition-shadow hover:border-[#72252B]/50 hover:shadow-xl"
+                  className="scroll-reveal group flex flex-col justify-between rounded-2xl border border-[#72252B]/20 bg-white/95 p-6 shadow-sm transition-shadow hover:border-[#72252B]/50 hover:shadow-xl"
                 >
                   <div>
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#72252B] text-2xl text-[#F1E7D8] shadow-md transition-transform duration-300 group-hover:scale-110">
@@ -458,7 +473,7 @@ export default function HomeStage() {
                 key={item.title}
                 whileHover={{ y: -6 }}
                 transition={{ type: "spring", stiffness: 250, damping: 22 }}
-                className="scroll-reveal rounded-2xl border border-[#C59A60]/30 bg-[#171719]/45 p-7 backdrop-blur-sm"
+                className="scroll-reveal rounded-2xl border border-[#C59A60]/30 bg-[#171719]/75 p-7"
               >
                 <span className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#C59A60]">
                   {item.act}

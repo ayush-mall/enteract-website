@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Cinzel,
   Cormorant_Garamond,
@@ -44,6 +44,11 @@ export const metadata: Metadata = {
   title: "ENTERACT | The Dramatics Club of NIT Durgapur",
   description:
     "Official digital stage of ENTERACT – The Dramatics Club of NIT Durgapur. Nukkad Natak, Stage Plays, Monoacts, Mime & Filmmaking.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({

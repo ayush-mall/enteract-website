@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { fetchPublicEvents, type EventItem } from "@/lib/api";
+import { fetchPublicEvents, resolveMediaUrl, type EventItem } from "@/lib/api";
 
 const EVENT_CATEGORIES = [
   "All",
@@ -64,7 +64,7 @@ export default function EventsView() {
       setError(
         err instanceof Error
           ? err.message
-          : "Could not load events from FastAPI backend."
+          : "Events are temporarily unavailable."
       );
     } finally {
       setLoading(false);
@@ -82,7 +82,7 @@ export default function EventsView() {
     <main className="min-h-screen bg-[#121215] pt-28 pb-24 text-[#F1E7D8]">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         {/* Header */}
-        <div className="flex flex-col justify-between gap-6 border-b border-[#C59A60]/25 pb-10 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-[#C59A60]/25 pb-10 md:flex-row md:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.34em] text-[#C59A60]">
               Stage &amp; Street Calendar
@@ -147,26 +147,31 @@ export default function EventsView() {
           ))}
         </div>
 
-        {/* Loading State */}
+        {/* Silent Skeleton Cards */}
         {loading && (
-          <div className="mt-16 grid place-items-center py-20 text-center">
-            <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#C59A60] border-t-transparent" />
-            <p className="mt-4 text-xs uppercase tracking-[0.26em] text-[#C59A60]">
-              Fetching stage events from FastAPI...
-            </p>
+          <div className="mt-12 grid gap-8 md:grid-cols-2 min-[900px]:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={`event-skel-${idx}`}
+                className="h-96 animate-pulse rounded-2xl border border-[#C59A60]/15 bg-[#1b1a1f]/75"
+              />
+            ))}
           </div>
         )}
 
-        {/* Error State */}
+        {/* Calm Retry View */}
         {!loading && error && (
-          <div className="mt-12 rounded-2xl border border-amber-400/40 bg-amber-950/30 p-8 text-center">
-            <p className="text-base font-semibold text-amber-200">
-              Unable to reach the FastAPI Events API
+          <div className="mt-12 rounded-2xl border border-white/10 bg-[#1a191e] p-8 text-center">
+            <p className="text-base font-semibold text-[#F1E7D8]">
+              Events could not be loaded right now.
             </p>
-            <p className="mt-2 text-sm text-amber-100/80">{error}</p>
-            <p className="mt-3 text-xs text-[#A7A09A]">
-              Ensure <code className="text-[#C59A60]">uvicorn main:app --reload --port 8000</code> is running in <code className="text-[#C59A60]">backend/</code>.
-            </p>
+            <button
+              type="button"
+              onClick={loadEvents}
+              className="mt-4 rounded-full border border-[#C59A60]/45 bg-[#72252B]/60 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F1E7D8] transition hover:bg-[#72252B]"
+            >
+              Try Again
+            </button>
           </div>
         )}
 
@@ -184,7 +189,7 @@ export default function EventsView() {
 
         {/* Dynamic Event Cards Grid */}
         {!loading && !error && events.length > 0 && (
-          <div className="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-8 md:grid-cols-2 min-[900px]:grid-cols-3">
             {events.map((ev, idx) => {
               const infoHref = safeHref(ev.event_link);
               const regHref = safeHref(ev.registration_link);
@@ -202,8 +207,10 @@ export default function EventsView() {
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#121215]">
                     {ev.image_url ? (
                       <img
-                        src={ev.image_url}
+                        src={resolveMediaUrl(ev.image_url)}
                         alt={ev.event_name}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
@@ -316,7 +323,7 @@ export default function EventsView() {
               {selectedEvent.image_url ? (
                 <div className="relative aspect-[16/9] w-full bg-[#121215]">
                   <img
-                    src={selectedEvent.image_url}
+                    src={resolveMediaUrl(selectedEvent.image_url)}
                     alt={selectedEvent.event_name}
                     className="h-full w-full object-cover"
                   />

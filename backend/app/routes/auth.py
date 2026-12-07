@@ -34,7 +34,13 @@ def admin_login(
     clear_failed_logins(client_ip)
     token = create_access_token(settings.admin_username, settings)
 
-    is_https = request.url.scheme == "https"
+    forwarded_proto = (
+        (request.headers.get("x-forwarded-proto") or "")
+        .split(",")[0]
+        .strip()
+        .lower()
+    )
+    is_https = request.url.scheme == "https" or forwarded_proto == "https"
     response.set_cookie(
         key=ADMIN_COOKIE_NAME,
         value=token,
@@ -44,7 +50,11 @@ def admin_login(
         max_age=settings.jwt_expire_minutes * 60,
         path="/",
     )
-    return AdminSessionOut(authenticated=True, username=settings.admin_username)
+    return AdminSessionOut(
+        authenticated=True,
+        username=settings.admin_username,
+        access_token=token,
+    )
 
 
 @router.get("/me", response_model=AdminSessionOut)

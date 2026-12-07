@@ -5,6 +5,7 @@ import {
   createAdminHallOfFameEntry,
   deleteAdminHallOfFameEntry,
   fetchAdminHallOfFame,
+  resolveMediaUrl,
   updateAdminHallOfFameEntry,
   type HallOfFameEntry,
 } from "@/lib/api";
@@ -166,9 +167,7 @@ export default function AdminHallOfFamePanel() {
       )}
 
       {loading ? (
-        <p className="rounded-2xl border border-white/10 bg-[#0b1520] p-10 text-center text-sm text-[#A7A09A]">
-          Loading archive…
-        </p>
+        <div className="h-40 animate-pulse rounded-2xl border border-white/10 bg-[#0b1520]" />
       ) : entries.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-white/15 bg-[#0b1520] p-10 text-center text-sm text-[#A7A09A]">
           No achievements yet. Add the first Hall of Fame entry.
@@ -185,7 +184,7 @@ export default function AdminHallOfFamePanel() {
                 className="min-h-44 shrink-0 bg-cover bg-center sm:w-40"
                 style={{
                   backgroundImage: entry.image_url
-                    ? `linear-gradient(180deg, transparent, rgba(7,11,16,.55)), url("${entry.image_url}")`
+                    ? `linear-gradient(180deg, transparent, rgba(7,11,16,.55)), url("${resolveMediaUrl(entry.image_url)}")`
                     : "linear-gradient(135deg, #40151d, #c59a60)",
                 }}
               />

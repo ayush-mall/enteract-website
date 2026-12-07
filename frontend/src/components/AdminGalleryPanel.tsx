@@ -854,8 +854,9 @@ export default function AdminGalleryPanel() {
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-xs uppercase tracking-[0.24em] text-cyan-300">
-            Loading gallery entries...
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="h-44 animate-pulse rounded-2xl border border-white/10 bg-[#07101a]" />
+            <div className="h-44 animate-pulse rounded-2xl border border-white/10 bg-[#07101a]" />
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-xl border border-white/10 bg-[#07101a] p-10 text-center text-sm text-[#A7A09A]">

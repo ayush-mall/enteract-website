@@ -10,6 +10,7 @@ class AdminLoginRequest(BaseModel):
 class AdminSessionOut(BaseModel):
     authenticated: bool
     username: str
+    access_token: str = ""
 
 
 class MemberOut(BaseModel):

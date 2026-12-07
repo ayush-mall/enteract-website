@@ -21,6 +21,7 @@ from app.models.member import AuditLog
 from app.schemas.hall_of_fame import HallOfFameEntryOut
 from app.services.storage import (
     delete_local_image_if_exists,
+    get_public_base_url,
     save_hall_of_fame_image,
 )
 
@@ -109,7 +110,7 @@ async def create_hall_of_fame_entry(
     final_image_url = _validate_image_url(image_url)
     if image is not None and image.filename:
         final_image_url = await save_hall_of_fame_image(
-            image, settings, str(request.base_url)
+            image, settings, get_public_base_url(request), db=db
         )
 
     entry = HallOfFameEntry(
@@ -176,7 +177,7 @@ async def update_hall_of_fame_entry(
     old_image_url = entry.image_url
     if image is not None and image.filename:
         entry.image_url = await save_hall_of_fame_image(
-            image, settings, str(request.base_url)
+            image, settings, get_public_base_url(request), db=db
         )
     elif image_url is not None and image_url.strip() != entry.image_url:
         entry.image_url = _validate_image_url(image_url)
@@ -185,7 +186,7 @@ async def update_hall_of_fame_entry(
     db.commit()
     db.refresh(entry)
     if entry.image_url != old_image_url:
-        delete_local_image_if_exists(old_image_url)
+        delete_local_image_if_exists(old_image_url, db=db)
     return entry
 
 
@@ -207,5 +208,5 @@ def delete_hall_of_fame_entry(
     _log_change(db, admin_username, "DELETE_HALL_OF_FAME", entry)
     db.delete(entry)
     db.commit()
-    delete_local_image_if_exists(image_url)
+    delete_local_image_if_exists(image_url, db=db)
     return {"deleted": True, "id": entry_id}

@@ -21,7 +21,11 @@ from app.database import get_db
 from app.models.gallery import GalleryItem, GalleryPhoto
 from app.models.member import AuditLog
 from app.schemas.gallery import GalleryItemOut
-from app.services.storage import delete_local_image_if_exists, save_gallery_image
+from app.services.storage import (
+    delete_local_image_if_exists,
+    get_public_base_url,
+    save_gallery_image,
+)
 
 router = APIRouter(tags=["Gallery"])
 
@@ -218,13 +222,13 @@ async def create_gallery_item(
     captions = _parse_json_string_list(photo_captions, "photo_captions")
 
     saved_urls: list[str] = []
+    public_base = get_public_base_url(request)
     try:
         for upload in valid_files:
-            url = await save_gallery_image(upload, settings, str(request.base_url))
+            url = await save_gallery_image(upload, settings, public_base, db=db)
             saved_urls.append(url)
     except Exception:
-        for url in saved_urls:
-            delete_local_image_if_exists(url)
+        db.rollback()
         raise
 
     item = GalleryItem(
@@ -335,13 +339,13 @@ async def update_gallery_item(
                 item.photos.remove(photo)
 
     saved_urls: list[str] = []
+    public_base = get_public_base_url(request)
     try:
         for upload in new_files:
-            url = await save_gallery_image(upload, settings, str(request.base_url))
+            url = await save_gallery_image(upload, settings, public_base, db=db)
             saved_urls.append(url)
     except Exception:
-        for url in saved_urls:
-            delete_local_image_if_exists(url)
+        db.rollback()
         raise
 
     next_order = max((p.sort_order for p in item.photos), default=0) + 1
@@ -359,7 +363,7 @@ async def update_gallery_item(
     db.commit()
 
     for url in removed_urls:
-        delete_local_image_if_exists(url)
+        delete_local_image_if_exists(url, db=db)
 
     return _get_gallery_item_or_404(db, item.id)
 
@@ -376,7 +380,7 @@ def delete_gallery_item(
     db.delete(item)
     db.commit()
     for url in photo_urls:
-        delete_local_image_if_exists(url)
+        delete_local_image_if_exists(url, db=db)
     return {"deleted": True, "id": item_id}
 
 
@@ -403,5 +407,5 @@ def delete_gallery_photo(
     item.photos.remove(target)
     _log_gallery_change(db, admin_username, "delete_gallery_photo", item)
     db.commit()
-    delete_local_image_if_exists(image_url)
+    delete_local_image_if_exists(image_url, db=db)
     return {"deleted": True, "id": photo_id}

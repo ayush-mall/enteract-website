@@ -13,7 +13,11 @@ from app.database import get_db
 from app.models.event import Event
 from app.models.member import AuditLog
 from app.schemas.event import EventAdminListResponse, EventOut, EventStatsOut
-from app.services.storage import delete_local_image_if_exists, save_event_image
+from app.services.storage import (
+    delete_local_image_if_exists,
+    get_public_base_url,
+    save_event_image,
+)
 
 router = APIRouter(tags=["Events"])
 
@@ -234,8 +238,12 @@ async def upload_event_poster(
     image: UploadFile = File(...),
     _: str = Depends(get_current_admin),
     settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
 ):
-    image_url = await save_event_image(image, settings, str(request.base_url))
+    image_url = await save_event_image(
+        image, settings, get_public_base_url(request), db=db
+    )
+    db.commit()
     return {"image_url": image_url}
 
 
@@ -277,7 +285,7 @@ async def create_event(
     final_image_url = _validate_optional_url(image_url, "Image URL")
     if image is not None and image.filename:
         final_image_url = await save_event_image(
-            image, settings, str(request.base_url)
+            image, settings, get_public_base_url(request), db=db
         )
 
     event = Event(
@@ -381,9 +389,9 @@ async def update_event(
     if image is not None and image.filename:
         old_url = event.image_url
         event.image_url = await save_event_image(
-            image, settings, str(request.base_url)
+            image, settings, get_public_base_url(request), db=db
         )
-        delete_local_image_if_exists(old_url)
+        delete_local_image_if_exists(old_url, db=db)
     elif image_url is not None and image_url.strip() != event.image_url:
         event.image_url = _validate_optional_url(image_url, "Image URL")
 
@@ -423,5 +431,5 @@ def delete_event(
         details=f"Deleted event '{title}'",
     )
     db.commit()
-    delete_local_image_if_exists(poster_url)
+    delete_local_image_if_exists(poster_url, db=db)
     return {"deleted": True, "id": event_id}

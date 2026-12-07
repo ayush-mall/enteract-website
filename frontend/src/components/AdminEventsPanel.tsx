@@ -6,6 +6,7 @@ import {
   createAdminEvent,
   deleteAdminEvent,
   fetchAdminEvents,
+  resolveMediaUrl,
   updateAdminEvent,
   type EventItem,
   type EventStats,
@@ -355,9 +356,10 @@ export default function AdminEventsPanel() {
         </div>
 
         {loading ? (
-          <p className="py-10 text-center text-xs uppercase tracking-[0.2em] text-cyan-300">
-            Loading events...
-          </p>
+          <div className="space-y-3 py-6">
+            <div className="h-14 animate-pulse rounded-xl bg-white/5" />
+            <div className="h-14 animate-pulse rounded-xl bg-white/5" />
+          </div>
         ) : events.length === 0 ? (
           <p className="py-10 text-center text-sm text-[#A7A09A]">
             No events found. Click &ldquo;+ Create Event&rdquo; to publish one.
@@ -382,7 +384,7 @@ export default function AdminEventsPanel() {
                         <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-cyan-400/30 bg-[#071520] text-lg">
                           {ev.image_url ? (
                             <img
-                              src={ev.image_url}
+                              src={resolveMediaUrl(ev.image_url)}
                               alt={ev.event_name}
                               className="h-full w-full object-cover"
                             />
@@ -702,7 +704,7 @@ export default function AdminEventsPanel() {
                 <div className="relative aspect-[16/10] w-full bg-[#0c0c0f]">
                   {posterPreview ? (
                     <img
-                      src={posterPreview}
+                      src={resolveMediaUrl(posterPreview)}
                       alt={eventName || "Poster Preview"}
                       className="h-full w-full object-cover"
                     />
@@ -764,7 +766,7 @@ export default function AdminEventsPanel() {
             </h3>
             <p className="mt-2 text-sm text-[#A7A09A]">
               This will permanently remove &ldquo;{deleteTarget.event_name}
-              &rdquo; from the database and public events page.
+              &rdquo; from the public events page.
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <button

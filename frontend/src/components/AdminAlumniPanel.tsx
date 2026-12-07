@@ -7,6 +7,7 @@ import {
   createAdminAlumniSection,
   deleteAdminAlumni,
   fetchAdminAlumni,
+  resolveMediaUrl,
   updateAdminAlumni,
   type Alumni,
   type AlumniSection,
@@ -190,9 +191,7 @@ export default function AdminAlumniPanel() {
       </form>
 
       {loading ? (
-        <p className="rounded-2xl border border-white/10 bg-[#0b1520] p-10 text-center text-sm text-[#A7A09A]">
-          Loading alumni sections…
-        </p>
+        <div className="h-40 animate-pulse rounded-2xl border border-white/10 bg-[#0b1520]" />
       ) : sections.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-white/15 bg-[#0b1520] p-10 text-center text-sm text-[#A7A09A]">
           Create an alumni section to start adding alumni.
@@ -233,7 +232,7 @@ export default function AdminAlumniPanel() {
                       <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-cyan-300/20 bg-white/5">
                         {alumnus.image_url && (
                           <Image
-                            src={alumnus.image_url}
+                            src={resolveMediaUrl(alumnus.image_url)}
                             alt={alumnus.name}
                             width={56}
                             height={56}

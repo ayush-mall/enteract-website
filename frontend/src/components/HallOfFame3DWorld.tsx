@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 import {
-  getPublicAssetPath,
+  resolveMediaUrl,
   type HallOfFameEntry,
 } from "@/lib/api";
 
@@ -29,13 +29,7 @@ interface PlacedExhibit {
 
 function resolveTextureUrl(imageUrl: string): string {
   if (!imageUrl) return "";
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-  const resolved = imageUrl.startsWith("/uploads/")
-    ? `${apiBase}${imageUrl}`
-    : imageUrl.startsWith("/")
-      ? getPublicAssetPath(imageUrl)
-      : imageUrl;
+  const resolved = resolveMediaUrl(imageUrl);
   if (resolved.startsWith("http://") || resolved.startsWith("https://")) {
     const sep = resolved.includes("?") ? "&" : "?";
     return `${resolved}${sep}cors=1`;

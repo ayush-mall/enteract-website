@@ -17,6 +17,7 @@ import {
   fetchAdminSession,
   fetchAuditLogs,
   previewMembersCsv,
+  resolveMediaUrl,
   updateAdminMember,
   type AdminSession,
   type AuditLogEntry,
@@ -334,7 +335,7 @@ export default function AdminPage() {
       const res = await commitMembersCsv(validRows);
       setBanner({
         type: "success",
-        text: `Imported ${res.imported_count} members into PostgreSQL/SQL database.`,
+        text: `Imported ${res.imported_count} members.`,
       });
       setCsvPreview(null);
       setActiveTab("members");
@@ -384,12 +385,7 @@ export default function AdminPage() {
   if (checkingSession) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#070b10] pt-24 text-[#F1E7D8]">
-        <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
-          <p className="mt-4 text-xs uppercase tracking-[0.26em] text-cyan-300">
-            Verifying Admin Session...
-          </p>
-        </div>
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
       </main>
     );
   }
@@ -685,9 +681,14 @@ export default function AdminPage() {
                 </div>
 
                 {loadingMembers ? (
-                  <p className="py-10 text-center text-xs uppercase tracking-[0.2em] text-cyan-300">
-                    Loading members...
-                  </p>
+                  <div className="space-y-3 py-6">
+                    {Array.from({ length: 3 }).map((_, idx) => (
+                      <div
+                        key={`admin-member-skel-${idx}`}
+                        className="h-14 animate-pulse rounded-xl bg-white/5"
+                      />
+                    ))}
+                  </div>
                 ) : members.length === 0 ? (
                   <p className="py-10 text-center text-sm text-[#A7A09A]">
                     No members found. Click &ldquo;+ Add New Member&rdquo; to
@@ -714,7 +715,7 @@ export default function AdminPage() {
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-cyan-400/30 bg-[#071520] text-xs font-bold text-cyan-300">
                                   {m.image_url ? (
                                     <img
-                                      src={m.image_url}
+                                      src={resolveMediaUrl(m.image_url)}
                                       alt={m.name}
                                       className="h-full w-full object-cover"
                                     />

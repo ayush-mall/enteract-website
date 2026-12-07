@@ -17,11 +17,11 @@ interface SparkleParticle {
 }
 
 const SPARKLE_COLORS = [
-  "#f6d894", // warm champagne gold
-  "#e6b667", // antique theatre gold
-  "#fff2d6", // starlight ivory
-  "#d95b76", // crimson velvet rose
-  "#b86b86", // muted plum petal
+  "#f6d894",
+  "#e6b667",
+  "#fff2d6",
+  "#d95b76",
+  "#b86b86",
 ];
 
 function drawFourPointStar(
@@ -55,6 +55,12 @@ export default function CursorSparklesCanvas() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    // Skip continuous cursor sparkles on touch-only mobile devices for silky scroll performance
+    if (window.matchMedia("(hover: none)").matches) {
+      return;
+    }
+
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -62,13 +68,21 @@ export default function CursorSparklesCanvas() {
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const handleResize = () => {
       if (!canvas) return;
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     window.addEventListener("resize", handleResize);
 
@@ -77,52 +91,6 @@ export default function CursorSparklesCanvas() {
     let lastEmitY = -999;
     let rafId = 0;
     let lastTime = performance.now();
-
-    const spawnBurst = (cx: number, cy: number, count: number, spread = 24) => {
-      const cap = 150;
-      for (let i = 0; i < count; i++) {
-        if (particles.length >= cap) {
-          particles.shift();
-        }
-        const angle = Math.random() * Math.PI * 2;
-        const offset = Math.random() * spread;
-        const color =
-          SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)];
-        const randKind = Math.random();
-        const kind: SparkleParticle["kind"] =
-          randKind < 0.52 ? "star" : randKind < 0.85 ? "dot" : "petal";
-
-        particles.push({
-          x: cx + Math.cos(angle) * offset,
-          y: cy + Math.sin(angle) * offset,
-          vx: (Math.random() - 0.5) * 26,
-          vy: 8 + Math.random() * 28,
-          size: kind === "star" ? 3.5 + Math.random() * 5.2 : 1.6 + Math.random() * 2.4,
-          life: 0,
-          maxLife: 0.55 + Math.random() * 0.4,
-          rotation: Math.random() * Math.PI,
-          vr: (Math.random() - 0.5) * 3.2,
-          color,
-          kind,
-        });
-      }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      const dx = e.clientX - lastEmitX;
-      const dy = e.clientY - lastEmitY;
-      if (dx * dx + dy * dy < 36) return;
-      lastEmitX = e.clientX;
-      lastEmitY = e.clientY;
-      spawnBurst(e.clientX, e.clientY, reducedMotion ? 1 : 3, 22);
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      spawnBurst(e.clientX, e.clientY, reducedMotion ? 2 : 7, 32);
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", onPointerDown, { passive: true });
 
     const render = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -145,23 +113,35 @@ export default function CursorSparklesCanvas() {
         p.vx *= 0.98;
         p.rotation += p.vr * dt;
 
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = p.kind === "star" ? 10 : 6;
-
         const currentSize = p.size * (0.45 + 0.55 * (1 - progress));
+        ctx.fillStyle = p.color;
+
         if (p.kind === "star") {
+          ctx.globalAlpha = alpha * 0.25;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, currentSize * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = alpha;
           drawFourPointStar(ctx, p.x, p.y, currentSize, p.rotation);
         } else if (p.kind === "petal") {
+          ctx.globalAlpha = alpha;
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rotation);
           ctx.beginPath();
-          ctx.ellipse(0, 0, currentSize * 1.15, currentSize * 0.62, 0, 0, Math.PI * 2);
+          ctx.ellipse(
+            0,
+            0,
+            currentSize * 1.15,
+            currentSize * 0.62,
+            0,
+            0,
+            Math.PI * 2
+          );
           ctx.fill();
           ctx.restore();
         } else {
+          ctx.globalAlpha = alpha;
           ctx.beginPath();
           ctx.arc(p.x, p.y, currentSize, 0, Math.PI * 2);
           ctx.fill();
@@ -169,14 +149,72 @@ export default function CursorSparklesCanvas() {
       }
 
       ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
-      rafId = window.requestAnimationFrame(render);
+      if (particles.length > 0) {
+        rafId = window.requestAnimationFrame(render);
+      } else {
+        rafId = 0;
+      }
     };
 
-    rafId = window.requestAnimationFrame(render);
+    const ensureLoop = () => {
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(render);
+      }
+    };
+
+    const spawnBurst = (cx: number, cy: number, count: number, spread = 24) => {
+      const cap = 100;
+      for (let i = 0; i < count; i++) {
+        if (particles.length >= cap) {
+          particles.shift();
+        }
+        const angle = Math.random() * Math.PI * 2;
+        const offset = Math.random() * spread;
+        const color =
+          SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)];
+        const randKind = Math.random();
+        const kind: SparkleParticle["kind"] =
+          randKind < 0.52 ? "star" : randKind < 0.85 ? "dot" : "petal";
+
+        particles.push({
+          x: cx + Math.cos(angle) * offset,
+          y: cy + Math.sin(angle) * offset,
+          vx: (Math.random() - 0.5) * 26,
+          vy: 8 + Math.random() * 28,
+          size:
+            kind === "star"
+              ? 3.5 + Math.random() * 4.8
+              : 1.6 + Math.random() * 2.2,
+          life: 0,
+          maxLife: 0.52 + Math.random() * 0.35,
+          rotation: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 3.0,
+          color,
+          kind,
+        });
+      }
+      ensureLoop();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const dx = e.clientX - lastEmitX;
+      const dy = e.clientY - lastEmitY;
+      if (dx * dx + dy * dy < 49) return;
+      lastEmitX = e.clientX;
+      lastEmitY = e.clientY;
+      spawnBurst(e.clientX, e.clientY, reducedMotion ? 1 : 3, 22);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      spawnBurst(e.clientX, e.clientY, reducedMotion ? 2 : 6, 28);
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { FloralCornerSpray } from "@/components/GalleryFloralArt";
 import {
   getPublicAssetPath,
+  resolveMediaUrl,
   type GalleryCollageLayout,
   type GalleryFrameStyle,
 } from "@/lib/api";
@@ -138,13 +139,9 @@ export interface RenderableGalleryItem {
   photos: RenderableGalleryPhoto[];
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
 export function resolveGalleryImageUrl(rawUrl: string): string {
   if (!rawUrl) return getPublicAssetPath("/images/stage-curtain-hero.jpg");
-  if (rawUrl.startsWith("/uploads/")) return `${API_BASE}${rawUrl}`;
-  if (rawUrl.startsWith("/")) return getPublicAssetPath(rawUrl);
-  return rawUrl;
+  return resolveMediaUrl(rawUrl);
 }
 
 function PhotoTile({

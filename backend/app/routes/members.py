@@ -19,7 +19,11 @@ from app.schemas.member import (
     MemberOut,
     MemberStatsOut,
 )
-from app.services.storage import delete_local_image_if_exists, save_member_image
+from app.services.storage import (
+    delete_local_image_if_exists,
+    get_public_base_url,
+    save_member_image,
+)
 
 router = APIRouter(tags=["Members"])
 
@@ -190,7 +194,7 @@ async def create_member(
     final_image_url = image_url.strip()
     if image is not None and image.filename:
         final_image_url = await save_member_image(
-            image, settings, str(request.base_url)
+            image, settings, get_public_base_url(request), db=db
         )
 
     assigned_order = (
@@ -279,9 +283,9 @@ async def update_member(
     if image is not None and image.filename:
         old_url = member.image_url
         member.image_url = await save_member_image(
-            image, settings, str(request.base_url)
+            image, settings, get_public_base_url(request), db=db
         )
-        delete_local_image_if_exists(old_url)
+        delete_local_image_if_exists(old_url, db=db)
 
     _log_audit(
         db,
@@ -322,7 +326,7 @@ def delete_member(
             details=f"Permanently deleted {member_name}",
         )
         db.commit()
-        delete_local_image_if_exists(image_url)
+        delete_local_image_if_exists(image_url, db=db)
         return {"deleted": True, "permanent": True, "id": member_id}
 
     member.is_active = False

@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { WorldPhase } from "@/components/HallOfFame3DWorld";
 import {
   fetchPublicHallOfFame,
-  getPublicAssetPath,
+  resolveMediaUrl,
   type HallOfFameEntry,
 } from "@/lib/api";
 
@@ -16,26 +16,13 @@ const HallOfFame3DWorld = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center rounded-2xl border border-[#C59A60]/25 bg-[#09080c]">
-        <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#C59A60] border-t-transparent" />
-          <p className="mt-4 text-xs uppercase tracking-[0.26em] text-[#C59A60]">
-            Preparing 3D Hall of Fame...
-          </p>
-        </div>
-      </div>
+      <div className="h-full w-full rounded-2xl border border-[#C59A60]/25 bg-[#09080c]" />
     ),
   }
 );
 
 function getImageSource(imageUrl: string): string {
-  if (!imageUrl) return "";
-  if (imageUrl.startsWith("/uploads/")) {
-    const apiBase =
-      process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-    return `${apiBase}${imageUrl}`;
-  }
-  return imageUrl.startsWith("/") ? getPublicAssetPath(imageUrl) : imageUrl;
+  return resolveMediaUrl(imageUrl);
 }
 
 export default function HallOfFamePage() {
@@ -69,12 +56,8 @@ export default function HallOfFamePage() {
       try {
         const freshRecords = await fetchPublicHallOfFame();
         setEntries(freshRecords);
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not load Hall of Fame records from FastAPI."
-        );
+      } catch {
+        setError("Please try opening the gates again in a moment.");
         setLoading(false);
         return;
       }
@@ -160,9 +143,7 @@ export default function HallOfFamePage() {
                     onClick={handleOpenGates}
                     className="rounded-full bg-[#72252B] px-8 py-3.5 text-xs font-bold uppercase tracking-[0.22em] text-[#F1E7D8] shadow-[0_0_36px_rgba(197,154,96,0.3)] ring-1 ring-[#C59A60]/70 transition duration-300 hover:-translate-y-0.5 hover:bg-[#8c2c34] disabled:cursor-wait disabled:opacity-70"
                   >
-                    {loading
-                      ? "Unlocking the Gates..."
-                      : "✦ Open the Gates & Enter"}
+                    {loading ? "Entering..." : "✦ Open the Gates & Enter"}
                   </button>
                 </div>
 

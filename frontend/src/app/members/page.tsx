@@ -42,7 +42,7 @@ export default function MembersPage() {
       setMembers(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not connect to FastAPI backend."
+        err instanceof Error ? err.message : "Members directory is temporarily unavailable."
       );
     } finally {
       setLoading(false);
@@ -64,7 +64,7 @@ export default function MembersPage() {
     <main className="min-h-screen bg-[#070b10] pt-28 pb-24 text-[#F1E7D8]">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         {/* Header */}
-        <div className="flex flex-col justify-between gap-6 border-b border-cyan-400/20 pb-10 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-cyan-400/20 pb-10 md:flex-row md:items-end">
           <div>
             <h1 className="mt-3 font-display text-4xl font-bold tracking-wide text-[#F1E7D8] sm:text-6xl">
               ENTERACT Members
@@ -105,25 +105,30 @@ export default function MembersPage() {
           />
         </div>
 
-        {/* States */}
+        {/* Silent Skeleton Cards While Data Hydrates */}
         {loading && (
-          <div className="mt-16 grid place-items-center py-20 text-center">
-            <div className="h-10 w-10 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
-            <p className="mt-4 text-xs uppercase tracking-[0.26em] text-cyan-300">
-              Fetching ensemble records from FastAPI...
-            </p>
+          <div className="mt-12 grid justify-items-center gap-6 sm:grid-cols-2 md:grid-cols-3 min-[900px]:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={`member-skel-${idx}`}
+                className="h-[322px] w-full max-w-[248px] animate-pulse rounded-xl border border-cyan-400/15 bg-[#091521]/80"
+              />
+            ))}
           </div>
         )}
 
         {!loading && error && (
-          <div className="mt-12 rounded-2xl border border-amber-400/40 bg-amber-950/30 p-8 text-center">
-            <p className="text-base font-semibold text-amber-200">
-              Unable to reach the FastAPI Members API
+          <div className="mt-12 rounded-2xl border border-white/10 bg-[#0b1520] p-8 text-center">
+            <p className="text-base font-semibold text-[#F1E7D8]">
+              Ensemble directory could not be loaded right now.
             </p>
-            <p className="mt-2 text-sm text-amber-100/80">{error}</p>
-            <p className="mt-3 text-xs text-[#A7A09A]">
-              Make sure <code className="text-cyan-300">uvicorn main:app --reload --port 8000</code> is running in <code className="text-cyan-300">backend/</code>.
-            </p>
+            <button
+              type="button"
+              onClick={loadMembers}
+              className="mt-4 rounded-full border border-cyan-300/40 bg-cyan-950/40 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cyan-200 transition hover:bg-cyan-900/50"
+            >
+              Try Again
+            </button>
           </div>
         )}
 
@@ -162,7 +167,7 @@ export default function MembersPage() {
                     </span>
                   </div>
 
-                  <div className="grid justify-items-center gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                  <div className="grid justify-items-center gap-6 sm:grid-cols-2 md:grid-cols-3 min-[900px]:grid-cols-4">
                     {groupMembers.map((member, idx) => (
                       <motion.div
                         key={member.id}

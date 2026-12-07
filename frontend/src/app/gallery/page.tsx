@@ -105,7 +105,7 @@ export default function GalleryPage() {
       {/* Deep Dark Botanical & Velvet Ambient Wash */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
+        className="pointer-events-none absolute inset-0 z-0"
         style={{
           backgroundImage:
             "radial-gradient(ellipse 60% 45% at 15% 12%, rgba(110, 20, 35, 0.25), transparent 68%), radial-gradient(ellipse 55% 48% at 88% 22%, rgba(27, 56, 46, 0.24), transparent 68%), radial-gradient(ellipse 70% 50% at 50% 85%, rgba(92, 18, 36, 0.18), transparent 72%)",
@@ -113,10 +113,10 @@ export default function GalleryPage() {
       />
 
       {/* Top Botanical Floral Garland Corners */}
-      <FloralCornerSpray className="pointer-events-none -top-4 -left-4 fixed z-10 h-44 w-44 opacity-65 sm:h-56 sm:w-56" />
+      <FloralCornerSpray className="pointer-events-none top-16 -left-4 absolute z-10 h-40 w-40 opacity-65 sm:h-52 sm:w-52" />
       <FloralCornerSpray
         mirrorX
-        className="pointer-events-none -top-4 -right-4 fixed z-10 h-44 w-44 opacity-65 sm:h-56 sm:w-56"
+        className="pointer-events-none top-16 -right-4 absolute z-10 h-40 w-40 opacity-65 sm:h-52 sm:w-52"
       />
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8">
@@ -148,10 +148,10 @@ export default function GalleryPage() {
         </header>
 
         {/* Grouping, Search & Year Filter Toolbar */}
-        <section className="mt-8 rounded-2xl border border-[#c59a60]/25 bg-[#10090f]/85 p-4 backdrop-blur-md sm:p-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <section className="mt-8 rounded-2xl border border-[#c59a60]/25 bg-[#10090f]/95 p-4 sm:p-5">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             {/* Search by Title / Venue / Performance Type / Year */}
-            <div className="relative flex-1 lg:max-w-md">
+            <div className="relative flex-1 md:max-w-md">
               <input
                 type="search"
                 value={searchTerm}
@@ -221,22 +221,30 @@ export default function GalleryPage() {
           )}
         </section>
 
-        {/* Loading / Error / Empty States */}
+        {/* Silent Skeleton Frames While Hydrating */}
         {loading && (
-          <div className="grid place-items-center py-28 text-center">
-            <div className="h-11 w-11 animate-spin rounded-full border-2 border-[#d4af37] border-t-transparent" />
-            <p className="mt-4 font-gallery-plaque text-xs uppercase tracking-[0.28em] text-[#e8c382]">
-              Illuminating Archival Frames…
-            </p>
+          <div className="mt-14 grid gap-8 md:grid-cols-2">
+            {Array.from({ length: 2 }).map((_, idx) => (
+              <div
+                key={`gallery-skel-${idx}`}
+                className="h-96 animate-pulse rounded-2xl border border-[#c59a60]/20 bg-[#120911]/85"
+              />
+            ))}
           </div>
         )}
 
         {!loading && error && (
-          <div className="mt-10 rounded-2xl border border-rose-400/40 bg-rose-950/30 p-8 text-center">
-            <p className="font-gallery-serif text-2xl font-bold text-rose-200">
-              Unable to open the Gallery Archive
+          <div className="mt-10 rounded-2xl border border-[#c59a60]/30 bg-[#120911] p-8 text-center">
+            <p className="font-gallery-serif text-2xl font-bold text-[#f6ede0]">
+              Gallery archive is temporarily unavailable.
             </p>
-            <p className="mt-2 text-sm text-rose-100/80">{error}</p>
+            <button
+              type="button"
+              onClick={loadGallery}
+              className="mt-4 rounded-full border border-[#d4af37]/45 bg-[#2a0c15] px-5 py-2 font-gallery-plaque text-xs uppercase tracking-[0.18em] text-[#f0cf8c] transition hover:bg-[#5e1422]"
+            >
+              Try Again
+            </button>
           </div>
         )}
 

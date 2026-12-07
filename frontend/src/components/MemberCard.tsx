@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Member } from "@/lib/api";
+import { resolveMediaUrl, type Member } from "@/lib/api";
 
 interface MemberCardProps {
   member: Member;
@@ -164,13 +164,22 @@ export default function MemberCard({ member, unitNumber = 1 }: MemberCardProps) 
   const unitLabel = `UNIT ${String(unitNumber).padStart(3, "0")}`;
   const yearDisplay = YEAR_LABELS[member.year] || `0${member.year} / MEMBER`;
   const tags = getTagsForDomain(member.domain);
+  const photoSrc = resolveMediaUrl(member.image_url);
+
+  const supportsHover = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   return (
     <div
       className="group relative h-[322px] w-full max-w-[248px] cursor-pointer select-none"
       style={{ perspective: "1200px" }}
-      onMouseEnter={() => setFlipped(true)}
-      onMouseLeave={() => setFlipped(false)}
+      onMouseEnter={() => {
+        if (supportsHover()) setFlipped(true);
+      }}
+      onMouseLeave={() => {
+        if (supportsHover()) setFlipped(false);
+      }}
       onClick={() => setFlipped((prev) => !prev)}
       role="button"
       tabIndex={0}
@@ -233,10 +242,12 @@ export default function MemberCard({ member, unitNumber = 1 }: MemberCardProps) 
               </p>
 
               <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-lg border border-cyan-400/40 bg-gradient-to-b from-[#0d2233] to-[#07131e] shadow-[inset_0_0_18px_rgba(34,211,238,0.16)]">
-                {member.image_url ? (
+                {photoSrc ? (
                   <img
-                    src={member.image_url}
+                    src={photoSrc}
                     alt={member.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (

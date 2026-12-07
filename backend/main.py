@@ -16,8 +16,9 @@ from app.models import (
     GalleryPhoto,
     HallOfFameEntry,
     Member,
+    StoredMedia,
 )
-from app.routes import alumni, auth, events, gallery, hall_of_fame, members
+from app.routes import alumni, auth, events, gallery, hall_of_fame, media, members
 
 UPLOADS_ROOT = Path(__file__).resolve().parent / "uploads"
 
@@ -271,6 +272,7 @@ app.include_router(events.router)
 app.include_router(hall_of_fame.router)
 app.include_router(alumni.router)
 app.include_router(gallery.router)
+app.include_router(media.router)
 
 
 @app.get("/")

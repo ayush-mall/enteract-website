@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
-import { fetchPublicAlumni, type AlumniSection } from "@/lib/api";
+import {
+  fetchPublicAlumni,
+  resolveMediaUrl,
+  type AlumniSection,
+} from "@/lib/api";
 
 export default function AlumniPage() {
   const [sections, setSections] = useState<AlumniSection[]>([]);
@@ -51,20 +55,28 @@ export default function AlumniPage() {
         </header>
 
         {loading && (
-          <div className="grid place-items-center py-24 text-center">
-            <div className="h-10 w-10 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
-            <p className="mt-4 text-xs uppercase tracking-[0.26em] text-cyan-300">
-              Loading alumni…
-            </p>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 min-[900px]:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={`alumni-skel-${idx}`}
+                className="h-32 animate-pulse rounded-2xl border border-cyan-400/10 bg-[#0b1520]/80"
+              />
+            ))}
           </div>
         )}
 
         {!loading && error && (
-          <div className="mt-10 rounded-2xl border border-amber-400/40 bg-amber-950/30 p-8 text-center">
-            <p className="font-semibold text-amber-200">
-              Unable to load the alumni directory
+          <div className="mt-10 rounded-2xl border border-white/10 bg-[#0b1520] p-8 text-center">
+            <p className="font-semibold text-[#F1E7D8]">
+              Alumni directory could not be loaded right now.
             </p>
-            <p className="mt-2 text-sm text-amber-100/80">{error}</p>
+            <button
+              type="button"
+              onClick={loadAlumni}
+              className="mt-4 rounded-full border border-cyan-300/35 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-cyan-200 transition hover:bg-cyan-300/10"
+            >
+              Try Again
+            </button>
           </div>
         )}
 
@@ -89,7 +101,7 @@ export default function AlumniPage() {
                 </div>
 
                 {section.alumni.length > 0 ? (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-2 min-[900px]:grid-cols-3">
                     {section.alumni.map((alumnus, index) => (
                       <motion.article
                         key={alumnus.id}
@@ -101,7 +113,7 @@ export default function AlumniPage() {
                         <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-cyan-300/20 bg-gradient-to-br from-[#72252B]/70 to-[#0b1520]">
                           {alumnus.image_url ? (
                             <Image
-                              src={alumnus.image_url}
+                              src={resolveMediaUrl(alumnus.image_url)}
                               alt={alumnus.name}
                               width={96}
                               height={96}

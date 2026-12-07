@@ -20,7 +20,11 @@ from app.database import get_db
 from app.models.alumni import Alumni, AlumniSection
 from app.models.member import AuditLog
 from app.schemas.alumni import AlumniOut, AlumniSectionOut
-from app.services.storage import delete_local_image_if_exists, save_alumni_image
+from app.services.storage import (
+    delete_local_image_if_exists,
+    get_public_base_url,
+    save_alumni_image,
+)
 
 router = APIRouter(tags=["Alumni"])
 
@@ -170,7 +174,9 @@ async def create_alumnus(
 
     image_url = ""
     if image is not None and image.filename:
-        image_url = await save_alumni_image(image, settings, str(request.base_url))
+        image_url = await save_alumni_image(
+            image, settings, get_public_base_url(request), db=db
+        )
 
     alumnus = Alumni(
         section_id=section.id,
@@ -234,7 +240,7 @@ async def update_alumnus(
     old_image_url = alumnus.image_url
     if image is not None and image.filename:
         alumnus.image_url = await save_alumni_image(
-            image, settings, str(request.base_url)
+            image, settings, get_public_base_url(request), db=db
         )
     _log_alumni_change(
         db,
@@ -246,7 +252,7 @@ async def update_alumnus(
     db.commit()
     db.refresh(alumnus)
     if alumnus.image_url != old_image_url:
-        delete_local_image_if_exists(old_image_url)
+        delete_local_image_if_exists(old_image_url, db=db)
     return alumnus
 
 
@@ -272,5 +278,5 @@ def delete_alumnus(
     )
     db.delete(alumnus)
     db.commit()
-    delete_local_image_if_exists(image_url)
+    delete_local_image_if_exists(image_url, db=db)
     return {"deleted": True, "id": alumni_id}

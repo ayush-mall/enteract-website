@@ -1,9 +1,100 @@
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+const ADMIN_TOKEN_KEY = "enteract_admin_bearer";
+
 export function getPublicAssetPath(path: string): string {
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
   return `${basePath}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+export function resolveMediaUrl(rawUrl: string): string {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("blob:") || trimmed.startsWith("data:")) {
+    return trimmed;
+  }
+  const normalizedHttp = trimmed.startsWith("http://enteract-website.onrender.com")
+    ? `https://${trimmed.slice("http://".length)}`
+    : trimmed;
+
+  if (
+    normalizedHttp.startsWith("/api/") ||
+    normalizedHttp.startsWith("/uploads/")
+  ) {
+    return `${API_BASE}${normalizedHttp}`;
+  }
+  if (normalizedHttp.startsWith("/")) {
+    return getPublicAssetPath(normalizedHttp);
+  }
+  return normalizedHttp;
+}
+
+function getStoredAdminToken(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function setStoredAdminToken(token: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      window.sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit = {},
+  retries = 2
+): Promise<Response> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (
+        (res.status === 502 || res.status === 503 || res.status === 504) &&
+        attempt < retries
+      ) {
+        await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+        continue;
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Request failed");
+}
+
+function adminFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const token = getStoredAdminToken();
+  const headers = new Headers(init.headers);
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  return fetchWithRetry(
+    url,
+    {
+      ...init,
+      headers,
+      credentials: "include",
+    },
+    1
+  );
 }
 
 export interface Member {
@@ -41,7 +132,9 @@ export interface AlumniSection {
 }
 
 export async function fetchPublicAlumni(): Promise<AlumniSection[]> {
-  const res = await fetch(`${API_BASE}/api/alumni`, { cache: "no-store" });
+  const res = await fetchWithRetry(`${API_BASE}/api/alumni`, {
+    cache: "no-store",
+  });
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Failed to load alumni"));
   }
@@ -49,8 +142,7 @@ export async function fetchPublicAlumni(): Promise<AlumniSection[]> {
 }
 
 export async function fetchAdminAlumni(): Promise<AlumniSection[]> {
-  const res = await fetch(`${API_BASE}/api/admin/alumni`, {
-    credentials: "include",
+  const res = await adminFetch(`${API_BASE}/api/admin/alumni`, {
     cache: "no-store",
   });
   if (!res.ok) {
@@ -64,9 +156,8 @@ export async function createAdminAlumniSection(
 ): Promise<AlumniSection> {
   const formData = new FormData();
   formData.append("name", name);
-  const res = await fetch(`${API_BASE}/api/admin/alumni/sections`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/alumni/sections`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -78,9 +169,8 @@ export async function createAdminAlumniSection(
 export async function createAdminAlumni(
   formData: FormData
 ): Promise<Alumni> {
-  const res = await fetch(`${API_BASE}/api/admin/alumni`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/alumni`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -93,9 +183,8 @@ export async function updateAdminAlumni(
   id: string,
   formData: FormData
 ): Promise<Alumni> {
-  const res = await fetch(`${API_BASE}/api/admin/alumni/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/alumni/${id}`, {
     method: "PUT",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -105,9 +194,8 @@ export async function updateAdminAlumni(
 }
 
 export async function deleteAdminAlumni(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/admin/alumni/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/alumni/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Failed to delete alumni"));
@@ -130,6 +218,7 @@ export interface MemberAdminListResponse {
 export interface AdminSession {
   authenticated: boolean;
   username: string;
+  access_token?: string;
 }
 
 export interface CsvPreviewRow {
@@ -178,9 +267,12 @@ export async function fetchPublicMembers(
   if (year) params.set("year", String(year));
   if (search && search.trim()) params.set("search", search.trim());
   const qs = params.toString();
-  const res = await fetch(`${API_BASE}/api/members${qs ? `?${qs}` : ""}`, {
-    cache: "no-store",
-  });
+  const res = await fetchWithRetry(
+    `${API_BASE}/api/members${qs ? `?${qs}` : ""}`,
+    {
+      cache: "no-store",
+    }
+  );
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Failed to load members"));
   }
@@ -191,7 +283,7 @@ export async function adminLogin(
   username: string,
   password: string
 ): Promise<AdminSession> {
-  const res = await fetch(`${API_BASE}/api/admin/auth/login`, {
+  const res = await fetchWithRetry(`${API_BASE}/api/admin/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
@@ -200,26 +292,35 @@ export async function adminLogin(
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Invalid credentials"));
   }
-  return res.json();
+  const session: AdminSession = await res.json();
+  if (session.access_token) {
+    setStoredAdminToken(session.access_token);
+  }
+  return session;
 }
 
 export async function fetchAdminSession(): Promise<AdminSession | null> {
-  const res = await fetch(`${API_BASE}/api/admin/auth/me`, {
-    credentials: "include",
+  const res = await adminFetch(`${API_BASE}/api/admin/auth/me`, {
     cache: "no-store",
   });
-  if (res.status === 401) return null;
+  if (res.status === 401) {
+    setStoredAdminToken("");
+    return null;
+  }
   if (!res.ok) {
-    throw new Error(await parseErrorMessage(res, "Failed to verify session"));
+    throw new Error(await parseErrorMessage(res, "Session check failed"));
   }
   return res.json();
 }
 
 export async function adminLogout(): Promise<void> {
-  await fetch(`${API_BASE}/api/admin/auth/logout`, {
-    method: "POST",
-    credentials: "include",
-  });
+  try {
+    await adminFetch(`${API_BASE}/api/admin/auth/logout`, {
+      method: "POST",
+    });
+  } finally {
+    setStoredAdminToken("");
+  }
 }
 
 export async function fetchAdminMembers(params?: {
@@ -236,10 +337,9 @@ export async function fetchAdminMembers(params?: {
     sp.set("search", params.search.trim());
   }
   const qs = sp.toString();
-  const res = await fetch(
+  const res = await adminFetch(
     `${API_BASE}/api/admin/members${qs ? `?${qs}` : ""}`,
     {
-      credentials: "include",
       cache: "no-store",
     }
   );
@@ -250,9 +350,8 @@ export async function fetchAdminMembers(params?: {
 }
 
 export async function createAdminMember(formData: FormData): Promise<Member> {
-  const res = await fetch(`${API_BASE}/api/admin/members`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/members`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -265,9 +364,8 @@ export async function updateAdminMember(
   id: string,
   formData: FormData
 ): Promise<Member> {
-  const res = await fetch(`${API_BASE}/api/admin/members/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/members/${id}`, {
     method: "PUT",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -280,11 +378,10 @@ export async function deleteAdminMember(
   id: string,
   permanent = false
 ): Promise<void> {
-  const res = await fetch(
+  const res = await adminFetch(
     `${API_BASE}/api/admin/members/${id}?permanent=${permanent}`,
     {
       method: "DELETE",
-      credentials: "include",
     }
   );
   if (!res.ok) {
@@ -297,9 +394,8 @@ export async function previewMembersCsv(
 ): Promise<CsvPreviewResponse> {
   const fd = new FormData();
   fd.append("file", file);
-  const res = await fetch(`${API_BASE}/api/admin/members/import/preview`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/members/import/preview`, {
     method: "POST",
-    credentials: "include",
     body: fd,
   });
   if (!res.ok) {
@@ -317,10 +413,9 @@ export async function commitMembersCsv(
     description: string;
   }>
 ): Promise<{ imported_count: number }> {
-  const res = await fetch(`${API_BASE}/api/admin/members/import`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/members/import`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ rows }),
   });
   if (!res.ok) {
@@ -330,8 +425,7 @@ export async function commitMembersCsv(
 }
 
 export async function fetchAuditLogs(): Promise<AuditLogEntry[]> {
-  const res = await fetch(`${API_BASE}/api/admin/audit-logs`, {
-    credentials: "include",
+  const res = await adminFetch(`${API_BASE}/api/admin/audit-logs`, {
     cache: "no-store",
   });
   if (!res.ok) {
@@ -389,7 +483,7 @@ export interface HallOfFameEntry {
 }
 
 export async function fetchPublicHallOfFame(): Promise<HallOfFameEntry[]> {
-  const res = await fetch(`${API_BASE}/api/hall-of-fame`, {
+  const res = await fetchWithRetry(`${API_BASE}/api/hall-of-fame`, {
     cache: "no-store",
   });
   if (!res.ok) {
@@ -401,8 +495,7 @@ export async function fetchPublicHallOfFame(): Promise<HallOfFameEntry[]> {
 }
 
 export async function fetchAdminHallOfFame(): Promise<HallOfFameEntry[]> {
-  const res = await fetch(`${API_BASE}/api/admin/hall-of-fame`, {
-    credentials: "include",
+  const res = await adminFetch(`${API_BASE}/api/admin/hall-of-fame`, {
     cache: "no-store",
   });
   if (!res.ok) {
@@ -416,9 +509,8 @@ export async function fetchAdminHallOfFame(): Promise<HallOfFameEntry[]> {
 export async function createAdminHallOfFameEntry(
   formData: FormData
 ): Promise<HallOfFameEntry> {
-  const res = await fetch(`${API_BASE}/api/admin/hall-of-fame`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/hall-of-fame`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -433,9 +525,8 @@ export async function updateAdminHallOfFameEntry(
   id: string,
   formData: FormData
 ): Promise<HallOfFameEntry> {
-  const res = await fetch(`${API_BASE}/api/admin/hall-of-fame/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/hall-of-fame/${id}`, {
     method: "PUT",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -447,9 +538,8 @@ export async function updateAdminHallOfFameEntry(
 }
 
 export async function deleteAdminHallOfFameEntry(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/admin/hall-of-fame/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/hall-of-fame/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
   if (!res.ok) {
     throw new Error(
@@ -472,9 +562,12 @@ export async function fetchPublicEvents(params?: {
     sp.set("search", params.search.trim());
   }
   const qs = sp.toString();
-  const res = await fetch(`${API_BASE}/api/events${qs ? `?${qs}` : ""}`, {
-    cache: "no-store",
-  });
+  const res = await fetchWithRetry(
+    `${API_BASE}/api/events${qs ? `?${qs}` : ""}`,
+    {
+      cache: "no-store",
+    }
+  );
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Failed to load events"));
   }
@@ -493,10 +586,12 @@ export async function fetchAdminEvents(params?: {
     sp.set("search", params.search.trim());
   }
   const qs = sp.toString();
-  const res = await fetch(`${API_BASE}/api/admin/events${qs ? `?${qs}` : ""}`, {
-    credentials: "include",
-    cache: "no-store",
-  });
+  const res = await adminFetch(
+    `${API_BASE}/api/admin/events${qs ? `?${qs}` : ""}`,
+    {
+      cache: "no-store",
+    }
+  );
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Failed to load events"));
   }
@@ -504,9 +599,8 @@ export async function fetchAdminEvents(params?: {
 }
 
 export async function createAdminEvent(formData: FormData): Promise<EventItem> {
-  const res = await fetch(`${API_BASE}/api/admin/events`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/events`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -519,9 +613,8 @@ export async function updateAdminEvent(
   id: string,
   formData: FormData
 ): Promise<EventItem> {
-  const res = await fetch(`${API_BASE}/api/admin/events/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/events/${id}`, {
     method: "PUT",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -531,9 +624,8 @@ export async function updateAdminEvent(
 }
 
 export async function deleteAdminEvent(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/admin/events/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/events/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Failed to delete event"));
@@ -598,9 +690,12 @@ export async function fetchPublicGallery(params?: {
     sp.set("search", params.search.trim());
   }
   const qs = sp.toString();
-  const res = await fetch(`${API_BASE}/api/gallery${qs ? `?${qs}` : ""}`, {
-    cache: "no-store",
-  });
+  const res = await fetchWithRetry(
+    `${API_BASE}/api/gallery${qs ? `?${qs}` : ""}`,
+    {
+      cache: "no-store",
+    }
+  );
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Failed to load gallery"));
   }
@@ -608,8 +703,7 @@ export async function fetchPublicGallery(params?: {
 }
 
 export async function fetchAdminGallery(): Promise<GalleryItem[]> {
-  const res = await fetch(`${API_BASE}/api/admin/gallery`, {
-    credentials: "include",
+  const res = await adminFetch(`${API_BASE}/api/admin/gallery`, {
     cache: "no-store",
   });
   if (!res.ok) {
@@ -621,9 +715,8 @@ export async function fetchAdminGallery(): Promise<GalleryItem[]> {
 export async function createAdminGalleryItem(
   formData: FormData
 ): Promise<GalleryItem> {
-  const res = await fetch(`${API_BASE}/api/admin/gallery`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/gallery`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -638,9 +731,8 @@ export async function updateAdminGalleryItem(
   id: string,
   formData: FormData
 ): Promise<GalleryItem> {
-  const res = await fetch(`${API_BASE}/api/admin/gallery/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/gallery/${id}`, {
     method: "PUT",
-    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -652,9 +744,8 @@ export async function updateAdminGalleryItem(
 }
 
 export async function deleteAdminGalleryItem(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/admin/gallery/${id}`, {
+  const res = await adminFetch(`${API_BASE}/api/admin/gallery/${id}`, {
     method: "DELETE",
-    credentials: "include",
   });
   if (!res.ok) {
     throw new Error(
@@ -667,11 +758,10 @@ export async function deleteAdminGalleryPhoto(
   itemId: string,
   photoId: string
 ): Promise<void> {
-  const res = await fetch(
+  const res = await adminFetch(
     `${API_BASE}/api/admin/gallery/${itemId}/photos/${photoId}`,
     {
       method: "DELETE",
-      credentials: "include",
     }
   );
   if (!res.ok) {
