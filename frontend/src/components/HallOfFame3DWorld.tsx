@@ -902,6 +902,7 @@ function PlayerRig({
   onExitWorld,
   onFocusedChange,
   onSelectEntry,
+  keysRef,
 }: {
   phase: WorldPhase;
   modalOpen: boolean;
@@ -912,9 +913,9 @@ function PlayerRig({
   onExitWorld: () => void;
   onFocusedChange: (entry: HallOfFameEntry | null) => void;
   onSelectEntry: (entry: HallOfFameEntry) => void;
+  keysRef: { current: Set<string> };
 }) {
   const gl = useThree((s) => s.gl);
-  const keysRef = useRef(new Set<string>());
   const yawRef = useRef(0);
   const pitchRef = useRef(0.04);
   const posRef = useRef(new THREE.Vector3(0, 1.75, 16.2));
@@ -1007,7 +1008,7 @@ function PlayerRig({
       draggingRef.current = false;
     };
 
-    const onMouseMove = (e: MouseEvent) => {
+    const onPointerMove = (e: PointerEvent) => {
       if (phase !== "room" || modalOpen) return;
       if (document.pointerLockElement === dom) {
         yawRef.current -= e.movementX * 0.0024;
@@ -1059,7 +1060,7 @@ function PlayerRig({
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
-    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("pointermove", onPointerMove);
     dom.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointerup", onPointerUp);
     document.addEventListener("pointerlockchange", onPointerLockChange);
@@ -1068,12 +1069,12 @@ function PlayerRig({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
-      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("pointermove", onPointerMove);
       dom.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
       document.removeEventListener("pointerlockchange", onPointerLockChange);
     };
-  }, [gl, phase, modalOpen, onExitWorld, onSelectEntry]);
+  }, [gl, phase, modalOpen, onExitWorld, onSelectEntry, keysRef]);
 
   useFrame((state, rawDelta) => {
     const cam = state.camera;
@@ -1260,6 +1261,7 @@ export default function HallOfFame3DWorld({
   );
   const [pointerLocked, setPointerLocked] = useState(false);
   const canvasWrapRef = useRef<HTMLDivElement>(null);
+  const movementKeysRef = useRef(new Set<string>());
 
   useEffect(() => {
     const syncLock = () => {
@@ -1345,6 +1347,7 @@ export default function HallOfFame3DWorld({
         shadows
         dpr={[1, 1.25]}
         camera={{ fov: 62, near: 0.1, far: 90, position: [0, 1.75, 16] }}
+        style={{ touchAction: "none" }}
       >
         <color attach="background" args={["#09080d"]} />
         <fog attach="fog" args={["#09080d", 16, 52]} />
@@ -1405,6 +1408,7 @@ export default function HallOfFame3DWorld({
         <PlayerRig
           phase={phase}
           modalOpen={modalOpen}
+          keysRef={movementKeysRef}
           roomWidth={roomWidth}
           roomDepth={roomDepth}
           exhibits={exhibits}
@@ -1414,6 +1418,45 @@ export default function HallOfFame3DWorld({
           onSelectEntry={onSelectEntry}
         />
       </Canvas>
+
+      {phase === "room" && !modalOpen && (
+        <div
+          aria-label="Touch movement controls"
+          className="pointer-events-none absolute bottom-5 left-5 z-10 grid grid-cols-3 gap-1 sm:hidden"
+        >
+          {["", "w", "", "a", "", "d", "", "s", ""].map(
+            (key, index) =>
+              key ? (
+                <button
+                  key={key}
+                  type="button"
+                  aria-label={
+                    key === "w"
+                      ? "Move forward"
+                      : key === "s"
+                        ? "Move backward"
+                        : key === "a"
+                          ? "Move left"
+                          : "Move right"
+                  }
+                  className="pointer-events-auto h-11 w-11 touch-none rounded-lg border border-[#C59A60]/55 bg-black/75 text-xl font-bold text-[#F1E7D8] shadow-md backdrop-blur"
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    movementKeysRef.current.add(key);
+                  }}
+                  onPointerUp={() => movementKeysRef.current.delete(key)}
+                  onPointerCancel={() => movementKeysRef.current.delete(key)}
+                  onLostPointerCapture={() => movementKeysRef.current.delete(key)}
+                >
+                  {{ w: "↑", a: "←", s: "↓", d: "→" }[key]}
+                </button>
+              ) : (
+                <span key={`empty-${index}`} className="h-11 w-11" />
+              )
+          )}
+        </div>
+      )}
 
       {/* Center Crosshair When Inside Room */}
       {phase === "room" && !modalOpen && (
@@ -1474,7 +1517,7 @@ export default function HallOfFame3DWorld({
 
       {/* Focused Exhibit Floating Plaque Bar */}
       {phase === "room" && focusedEntry && !modalOpen && (
-        <div className="pointer-events-auto absolute right-5 bottom-5 left-5 mx-auto flex max-w-2xl flex-col justify-between gap-3 rounded-2xl border border-[#C59A60]/50 bg-[#130e14]/92 p-4 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center">
+        <div className="pointer-events-auto absolute right-5 bottom-36 left-5 mx-auto flex max-w-2xl flex-col justify-between gap-3 rounded-2xl border border-[#C59A60]/50 bg-[#130e14]/92 p-4 shadow-2xl backdrop-blur-md sm:bottom-5 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#C59A60]">
               {focusedEntry.year} · {focusedEntry.position} ·{" "}
